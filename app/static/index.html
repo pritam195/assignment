@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversational Movie Assistant — Test Console</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #0b1222;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+    }
+    .health-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+    a.btn-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    a.btn-link:hover { border-color: var(--accent); }
+
+    main {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px 32px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    input, select {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip-btn {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+    }
+
+    .chat-log {
+      min-height: 360px;
+      max-height: 520px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .msg.user {
+      align-self: flex-end;
+      max-width: 85%;
+      background: #0c4a6e;
+      border-color: #0284c7;
+    }
+    .msg.assistant {
+      align-self: stretch;
+    }
+    .msg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.76rem;
+    }
+    .tag {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tag.accent { color: var(--accent); border-color: #0369a1; }
+    .tag.warn { color: var(--warn); border-color: #b45309; }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .movie-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+    .movie-item {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .movie-item:hover { border-color: var(--accent); }
+    .movie-title { font-weight: 600; font-size: 0.94rem; }
+    .movie-sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+    .movie-overview { font-size: 0.82rem; margin-top: 6px; color: #cbd5e1; }
+
+    details summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 0.8rem;
+      margin-top: 6px;
+    }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      max-height: 220px;
+    }
+    .error-banner {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #450a0a;
+      border: 1px solid var(--err);
+      color: #fecaca;
+      font-size: 0.84rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Conversational Movie Assistant — Test Console</h1>
+      <div class="muted">Test chat, intent parsing, SQLite search, genres, and health endpoints</div>
+    </div>
+    <div class="health-bar">
+      <span class="pill" id="health-db"><span class="dot"></span>DB: checking...</span>
+      <span class="pill" id="health-llm"><span class="dot"></span>LLM: checking...</span>
+      <button type="button" id="refresh-health-btn">Refresh Health</button>
+      <a class="btn-link" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Conversational Chat -->
+    <section class="card">
+      <div class="card-header">
+        <h2>POST /chat</h2>
+        <div class="row">
+          <input id="session-id" type="text" style="width: 140px" title="Session ID for follow-ups" />
+          <button type="button" id="new-session-btn">New Session</button>
+        </div>
+      </div>
+
+      <div class="chips" id="sample-prompts">
+        <button type="button" class="chip-btn" data-q="recommend action movies from 2010">Action from 2010</button>
+        <button type="button" class="chip-btn" data-q="movies about dreams inside dreams">Hybrid: dreams inside dreams</button>
+        <button type="button" class="chip-btn" data-q="astronaut stranded in space">Hybrid: stranded in space</button>
+        <button type="button" class="chip-btn" data-q="tell me about Inception">Tell me about Inception</button>
+        <button type="button" class="chip-btn" data-q="who directed it?">Follow-up: who directed it?</button>
+        <button type="button" class="chip-btn" data-q="movies directed by Christopher Nolan">Directed by Nolan</button>
+        <button type="button" class="chip-btn" data-q="top rated sci-fi movies">Top rated Sci-Fi</button>
+        <button type="button" class="chip-btn" data-q="movies similar to Inception">Similar to Inception</button>
+        <button type="button" class="chip-btn" data-q="   ">Test 422 (blank)</button>
+      </div>
+
+      <div class="chat-log" id="chat-log">
+        <div class="muted">Ask a movie question below or click a sample prompt above.</div>
+      </div>
+
+      <div class="error-banner" id="chat-error"></div>
+
+      <form id="chat-form" class="row">
+        <input id="chat-input" type="text" placeholder="Ask about movies, directors, actors, genres, or years..." maxlength="500" />
+        <button type="submit" class="primary" id="chat-send-btn">Send</button>
+      </form>
+    </section>
+
+    <!-- Right Column: Structured Search, Movie Details, Genres -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Structured Endpoints</h2>
+        <span class="muted" id="genres-count">Genres: loading...</span>
+      </div>
+
+      <form id="search-form" style="display: flex; flex-direction: column; gap: 8px;">
+        <div class="grid-2">
+          <input id="s-title" type="text" placeholder="title (e.g. Inception)" />
+          <select id="s-genre">
+            <option value="">All genres</option>
+          </select>
+          <input id="s-year" type="number" placeholder="year (e.g. 2010)" min="1888" max="2100" />
+          <input id="s-director" type="text" placeholder="director (e.g. Nolan)" />
+          <input id="s-actor" type="text" placeholder="actor (e.g. DiCaprio)" />
+          <input id="s-limit" type="number" value="10" min="1" max="50" placeholder="limit" />
+        </div>
+        <div class="row">
+          <button type="submit" class="primary">GET /movies/search</button>
+          <button type="button" id="test-400-btn">Test 400 (no filters)</button>
+        </div>
+      </form>
+
+      <div class="row">
+        <input id="hybrid-q" type="text" placeholder="Hybrid semantic query (e.g. dreams inside dreams)" />
+        <button type="button" class="primary" id="hybrid-btn">GET /movies/hybrid</button>
+      </div>
+
+      <div class="row">
+        <input id="lookup-id" type="number" min="1" placeholder="TMDB ID (e.g. 27205 or 999999)" />
+        <button type="button" id="lookup-id-btn">GET /movies/{id}</button>
+      </div>
+
+      <div class="error-banner" id="search-error"></div>
+
+      <div class="movie-list" id="search-results">
+        <div class="muted">Search results or movie details will appear here.</div>
+      </div>
+
+      <details>
+        <summary>Last Raw JSON Response (<span id="raw-status">none</span>)</summary>
+        <pre id="raw-json">{}</pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    function newSessionId() {
+      return "ui-" + Math.random().toString(36).slice(2, 8);
+    }
+    el("session-id").value = newSessionId();
+
+    function setRawOutput(status, payload) {
+      el("raw-status").textContent = String(status);
+      el("raw-json").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function showError(bannerId, message) {
+      const box = el(bannerId);
+      if (!message) {
+        box.style.display = "none";
+        box.textContent = "";
+      } else {
+        box.style.display = "block";
+        box.textContent = message;
+      }
+    }
+
+    function renderMovieCard(movie) {
+      const card = document.createElement("div");
+      card.className = "movie-item";
+      card.title = "Click to fetch GET /movies/" + movie.id;
+      card.addEventListener("click", () => fetchMovieById(movie.id));
+
+      const title = document.createElement("div");
+      title.className = "movie-title";
+      title.textContent = `${movie.title}${movie.year ? " (" + movie.year + ")" : ""} — ${movie.vote_average.toFixed(1)}/10`;
+      card.appendChild(title);
+
+      const sub = document.createElement("div");
+      sub.className = "movie-sub";
+      const parts = [
+        `ID: ${movie.id}`,
+        movie.director ? `Dir: ${movie.director}` : null,
+        movie.genres?.length ? `Genres: ${movie.genres.join(", ")}` : null,
+        `${movie.vote_count.toLocaleString()} votes`
+      ].filter(Boolean);
+      sub.textContent = parts.join(" | ");
+      card.appendChild(sub);
+
+      if (movie.cast?.length) {
+        const cast = document.createElement("div");
+        cast.className = "movie-sub";
+        cast.textContent = "Cast: " + movie.cast.join(", ");
+        card.appendChild(cast);
+      }
+      if (movie.overview) {
+        const ov = document.createElement("div");
+        ov.className = "movie-overview";
+        ov.textContent = movie.overview;
+        card.appendChild(ov);
+      }
+      return card;
+    }
+
+    async function refreshHealth() {
+      try {
+        const resp = await fetch("/health");
+        const data = await resp.json();
+        setRawOutput(resp.status, data);
+
+        const dbPill = el("health-db");
+        dbPill.innerHTML = "";
+        const dbDot = document.createElement("span");
+        dbDot.className = "dot " + (data.database?.ok ? "ok" : "err");
+        dbPill.appendChild(dbDot);
+        dbPill.appendChild(document.createTextNode("DB: " + (data.database?.detail || "unknown")));
+
+        const llmPill = el("health-llm");
+        llmPill.innerHTML = "";
+        const llmDot = document.createElement("span");
+        llmDot.className = "dot " + (data.llm?.ok ? "ok" : "warn");
+        llmPill.appendChild(llmDot);
+        llmPill.appendChild(document.createTextNode("LLM: " + (data.llm?.ok ? data.llm.detail : "fallback mode")));
+      } catch (err) {
+        el("health-db").textContent = "DB: error";
+        el("health-llm").textContent = "LLM: error";
+      }
+    }
+
+    async function loadGenres() {
+      try {
+        const resp = await fetch("/genres");
+        const data = await resp.json();
+        el("genres-count").textContent = `Genres loaded: ${data.count ?? 0}`;
+        const select = el("s-genre");
+        select.innerHTML = '<option value="">All genres</option>';
+        for (const name of data.genres || []) {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          select.appendChild(opt);
+        }
+      } catch (err) {
+        el("genres-count").textContent = "Genres: failed to load";
+      }
+    }
+
+    function appendUserBubble(text) {
+      const log = el("chat-log");
+      if (log.children.length === 1 && log.children[0].classList.contains("muted")) {
+        log.innerHTML = "";
+      }
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function appendAssistantBubble(data) {
+      const log = el("chat-log");
+      const div = document.createElement("div");
+      div.className = "msg assistant";
+
+      const answer = document.createElement("div");
+      answer.style.whiteSpace = "pre-wrap";
+      answer.textContent = data.answer;
+      div.appendChild(answer);
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+
+      const intentTag = document.createElement("span");
+      intentTag.className = "tag accent";
+      intentTag.textContent = `intent: ${data.intent}`;
+      meta.appendChild(intentTag);
+
+      const providerTag = document.createElement("span");
+      providerTag.className = "tag" + (data.used_fallback ? " warn" : "");
+      providerTag.textContent = data.used_fallback ? `fallback (${data.provider})` : `provider: ${data.provider}`;
+      meta.appendChild(providerTag);
+
+      const entities = data.entities || {};
+      for (const [k, v] of Object.entries(entities)) {
+        if (v !== null && (!Array.isArray(v) || v.length > 0)) {
+          const etag = document.createElement("span");
+          etag.className = "tag";
+          etag.textContent = `${k}: ${Array.isArray(v) ? v.join(", ") : v}`;
+          meta.appendChild(etag);
+        }
+      }
+      div.appendChild(meta);
+
+      if (data.movies_used?.length) {
+        const det = document.createElement("details");
+        const sum = document.createElement("summary");
+        sum.textContent = `Movies used (${data.movies_used.length})`;
+        det.appendChild(sum);
+
+        const list = document.createElement("div");
+        list.style.display = "flex";
+        list.style.flexDirection = "column";
+        list.style.gap = "6px";
+        list.style.marginTop = "6px";
+        for (const m of data.movies_used) {
+          list.appendChild(renderMovieCard(m));
+        }
+        det.appendChild(list);
+        div.appendChild(det);
+      }
+
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function sendChat(message) {
+      showError("chat-error", null);
+      appendUserBubble(message || "(empty)");
+      el("chat-send-btn").disabled = true;
+
+      try {
+        const sessionId = el("session-id").value.trim() || null;
+        const resp = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, session_id: sessionId }),
+        });
+        const data = await resp.json();
+        setRawOutput(resp.status, data);
+
+        if (!resp.ok) {
+          showError("chat-error", `HTTP ${resp.status}: ${data.error?.message || JSON.stringify(data)}`);
+          return;
+        }
+        appendAssistantBubble(data);
+      } catch (err) {
+        showError("chat-error", "Network error: " + err.message);
+      } finally {
+        el("chat-send-btn").disabled = false;
+      }
+    }
+
+    async function runSearch(ignoreInputs = false) {
+      showError("search-error", null);
+      const params = new URLSearchParams();
+      if (!ignoreInputs) {
+        const title = el("s-title").value.trim();
+        const genre = el("s-genre").value.trim();
+        const year = el("s-year").value.trim();
+        const director = el("s-director").value.trim();
+        const actor = el("s-actor").value.trim();
+        const limit = el("s-limit").value.trim();
+        if (title) params.set("title", title);
+        if (genre) params.set("genre", genre);
+        if (year) params.set("year", year);
+        if (director) params.set("director", director);
+        if (actor) params.set("actor", actor);
+        if (limit) params.set("limit", limit);
+      }
+
+      const qs = params.toString();
+      const url = qs ? `/movies/search?${qs}` : "/movies/search";
+      try {
+        const resp = await fetch(url);
+        const data = await resp.json();
+        setRawOutput(resp.status, data);
+        const container = el("search-results");
+        container.innerHTML = "";
+        if (!resp.ok) {
+          showError("search-error", `HTTP ${resp.status}: ${data.error?.message || "Request failed"}`);
+          return;
+        }
+        if (!data.movies?.length) {
+          container.innerHTML = '<div class="muted">No movies matched those filters.</div>';
+          return;
+        }
+        for (const m of data.movies) {
+          container.appendChild(renderMovieCard(m));
+        }
+      } catch (err) {
+        showError("search-error", "Network error: " + err.message);
+      }
+    }
+
+    async function fetchMovieById(id) {
+      showError("search-error", null);
+      try {
+        const resp = await fetch(`/movies/${id}`);
+        const data = await resp.json();
+        setRawOutput(resp.status, data);
+        const container = el("search-results");
+        container.innerHTML = "";
+        if (!resp.ok) {
+          showError("search-error", `HTTP ${resp.status}: ${data.error?.message || "Not found"}`);
+          return;
+        }
+        container.appendChild(renderMovieCard(data));
+      } catch (err) {
+        showError("search-error", "Network error: " + err.message);
+      }
+    }
+
+    el("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = el("chat-input").value;
+      el("chat-input").value = "";
+      sendChat(msg);
+    });
+
+    el("sample-prompts").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-q]");
+      if (!btn) return;
+      sendChat(btn.getAttribute("data-q"));
+    });
+
+    el("new-session-btn").addEventListener("click", () => {
+      el("session-id").value = newSessionId();
+      el("chat-log").innerHTML = '<div class="muted">Started a new session. Ask a question below.</div>';
+      showError("chat-error", null);
+    });
+
+    el("search-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch(false);
+    });
+
+    async function runHybridSearch() {
+      showError("search-error", null);
+      const q = el("hybrid-q").value.trim();
+      if (!q) {
+        showError("search-error", "Enter a semantic query for GET /movies/hybrid.");
+        return;
+      }
+      const params = new URLSearchParams({ q });
+      const genre = el("s-genre").value.trim();
+      const year = el("s-year").value.trim();
+      const director = el("s-director").value.trim();
+      const actor = el("s-actor").value.trim();
+      const limit = el("s-limit").value.trim();
+      if (genre) params.set("genre", genre);
+      if (year) params.set("year", year);
+      if (director) params.set("director", director);
+      if (actor) params.set("actor", actor);
+      if (limit) params.set("limit", limit);
+
+      try {
+        const resp = await fetch(`/movies/hybrid?${params.toString()}`);
+        const data = await resp.json();
+        setRawOutput(resp.status, data);
+        const container = el("search-results");
+        container.innerHTML = "";
+        if (!resp.ok) {
+          showError("search-error", `HTTP ${resp.status}: ${data.error?.message || "Request failed"}`);
+          return;
+        }
+        if (!data.results?.length) {
+          container.innerHTML = '<div class="muted">No hybrid results matched.</div>';
+          return;
+        }
+        for (const hit of data.results) {
+          const card = renderMovieCard(hit.movie);
+          const scores = document.createElement("div");
+          scores.className = "msg-meta";
+          scores.innerHTML =
+            `<span class="tag accent">semantic: ${hit.semantic_score.toFixed(3)}</span>` +
+            `<span class="tag">lexical: ${hit.lexical_score.toFixed(3)}</span>` +
+            `<span class="tag">RRF: ${hit.rrf_score.toFixed(4)}</span>`;
+          card.appendChild(scores);
+          container.appendChild(card);
+        }
+      } catch (err) {
+        showError("search-error", "Network error: " + err.message);
+      }
+    }
+
+    el("test-400-btn").addEventListener("click", () => runSearch(true));
+    el("hybrid-btn").addEventListener("click", runHybridSearch);
+    el("lookup-id-btn").addEventListener("click", () => {
+      const id = el("lookup-id").value.trim();
+      if (id) fetchMovieById(id);
+    });
+
+    el("refresh-health-btn").addEventListener("click", refreshHealth);
+
+    refreshHealth();
+    loadGenres();
+  </script>
+</body>
+</html>

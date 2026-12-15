@@ -1,0 +1,10 @@
+fastapi==0.143.1
+uvicorn==0.34.0
+pydantic==2.13.5
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+httpx==0.28.1
+openai==1.109.1
+numpy==2.5.3
+sentence-transformers==5.2.2
+pytest==8.3.4
